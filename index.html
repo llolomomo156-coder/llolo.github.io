@@ -1,0 +1,80 @@
+
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>قارئ للمانهوا الخاص بي</title>
+  <style>
+    body { background: #121212; color: #e0e0e0; font-family: "Segoe UI", Tahoma, Arial; direction: rtl; padding: 20px; }
+    .container { max-width: 800px; margin: auto; }
+    h1 { text-align: center; margin-bottom: 20px; }
+    textarea { width: 100%; height: 200px; padding: 10px; font-size: 18px; background: #1e1e1e; color: #e0e0e0; border: none; border-radius: 8px; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+    select, input[type=range], button { padding: 8px 12px; border-radius: 6px; border: none; }
+    button { cursor: pointer; }
+    #readBtn { background: #ff5c8a; color: #fff; font-weight: bold; }
+    #stopBtn { background: #555; color: #fff; }
+    label { margin-right: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📖 قارئ للمانهوا الخاص بي</h1>
+    <textarea id="text" placeholder="أدخل نص المانهوا هنا...">مرحبًا، هذا اختبار للقارئ بصوت أنثى عربي فصحى.</textarea>
+    <div class="controls">
+      <select id="voiceSelect"></select>
+      <label>السرعة <input id="rate" type="range" min="0.6" max="1.8" step="0.1" value="1"/></label>
+      <button id="readBtn">▶ اقرأ (أنثى)</button>
+      <button id="stopBtn">■ إيقاف</button>
+    </div>
+  </div>
+  <script>
+    const voiceSelect = document.getElementById('voiceSelect');
+    const rateEl = document.getElementById('rate');
+    const readBtn = document.getElementById('readBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const textEl = document.getElementById('text');
+    let voices = [];
+
+    function populateVoices(){
+      voices = speechSynthesis.getVoices();
+      voiceSelect.innerHTML = '';
+      const arabic = voices.filter(v => /ar|Arabic/i.test(v.lang));
+      arabic.forEach(v => {
+        const o = document.createElement('option');
+        o.value = v.name;
+        o.textContent = v.name + ' — ' + v.lang;
+        voiceSelect.appendChild(o);
+      });
+      if(voiceSelect.options.length === 0){
+        voices.forEach(v => {
+          const o = document.createElement('option');
+          o.value = v.name;
+          o.textContent = v.name + ' — ' + v.lang;
+          voiceSelect.appendChild(o);
+        });
+      }
+      voiceSelect.selectedIndex = 0;
+    }
+    speechSynthesis.onvoiceschanged = populateVoices;
+    populateVoices();
+
+    readBtn.addEventListener('click', ()=>{
+      speechSynthesis.cancel();
+      const text = textEl.value.trim();
+      if(!text) return alert('أدخل نصًا للقراءة.');
+      const selected = voiceSelect.value;
+      const utter = new SpeechSynthesisUtterance(text);
+      const voice = voices.find(v => v.name === selected);
+      if(voice) utter.voice = voice;
+      utter.lang = 'ar-SA';
+      utter.rate = parseFloat(rateEl.value);
+      utter.pitch = 1.0;
+      speechSynthesis.speak(utter);
+    });
+
+    stopBtn.addEventListener('click', ()=> speechSynthesis.cancel());
+  </script>
+</body>
+</html>
